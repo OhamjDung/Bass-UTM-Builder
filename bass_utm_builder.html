@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bass School UTM Builder</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #0D1B2A;
+    --orange: #E87722;
+    --teal: #1D7874;
+    --off: #F5F6FA;
+    --border: #E2E8F0;
+    --muted: #8892A4;
+    --red: #E74C3C;
+    --green: #1E8449;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--off);
+    color: var(--navy);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  .app-header {
+    background: var(--navy);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 3px solid var(--orange);
+  }
+  .app-header h1 { color: #fff; font-size: 16px; font-weight: 600; letter-spacing: 0.3px; }
+  .app-header span { color: var(--orange); font-size: 11px; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; margin-left: auto; }
+
+  .layout { display: grid; grid-template-columns: 460px 1fr; min-height: calc(100vh - 55px); }
+
+  /* LEFT PANEL */
+  .builder-panel {
+    background: #fff;
+    border-right: 1px solid var(--border);
+    padding: 24px;
+    overflow-y: auto;
+  }
+
+  .section-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .field-group { margin-bottom: 18px; }
+  .field-group label { display: block; font-size: 12px; font-weight: 600; color: var(--navy); margin-bottom: 6px; }
+  .field-group label span { color: var(--red); }
+
+  input[type="text"], input[type="url"], select {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--navy);
+    background: #fff;
+    transition: border-color 0.15s;
+    outline: none;
+  }
+  input:focus, select:focus { border-color: var(--orange); }
+  
+  .input-with-button {
+    display: flex;
+    gap: 8px;
+  }
+  .input-with-button input { flex: 1; }
+
+  .presets-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  
+  .preset-btn {
+    padding: 6px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    background: #fff;
+    color: var(--navy);
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .preset-btn:hover { border-color: var(--orange); color: var(--orange); }
+  .preset-btn.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+  
+  /* Checkbox style for source toggles */
+  .source-toggle::before {
+    content: '';
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 1.5px solid currentColor;
+    border-radius: 3px;
+    transition: all 0.15s;
+  }
+  .source-toggle.active::before {
+    background: var(--orange);
+    border-color: var(--orange);
+    box-shadow: inset 0 0 0 2px var(--navy); /* Checkmark illusion */
+  }
+
+  .divider { height: 1px; background: var(--border); margin: 24px 0; }
+
+  /* MULTIPLE OUTPUTS */
+  .outputs-container {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  
+  .output-item {
+    background: var(--off);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .output-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .output-source-badge {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .output-url {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--navy);
+    word-break: break-all;
+    line-height: 1.4;
+    background: #fff;
+    padding: 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .output-empty {
+    background: var(--off);
+    border: 1.5px dashed var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  .btn-row { display: flex; gap: 8px; }
+
+  .btn {
+    flex: 1;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-primary { background: var(--orange); color: #fff; }
+  .btn-primary:hover { background: #d06a1c; }
+  .btn-secondary { background: var(--navy); color: #fff; }
+  .btn-secondary:hover { background: #1a2d42; }
+  .btn-outline { background: #fff; color: var(--navy); border: 1.5px solid var(--border); flex: none; padding: 10px 14px; }
+  .btn-outline:hover { border-color: var(--navy); }
+  .btn-small { padding: 4px 8px; font-size: 10px; border-radius: 4px; flex: none; }
+
+  .copy-feedback {
+    font-size: 12px;
+    color: var(--green);
+    font-weight: 600;
+    margin-top: 12px;
+    text-align: center;
+    min-height: 16px;
+    transition: opacity 0.3s;
+  }
+
+  /* RIGHT PANEL — LOG */
+  .log-panel {
+    padding: 24px;
+    overflow-y: auto;
+    position: relative;
+  }
+
+  .log-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .log-topbar h2 { font-size: 14px; font-weight: 700; display:flex; align-items:center; gap:8px; }
+
+  .log-actions { display: flex; gap: 8px; }
+
+  .log-empty {
+    text-align: center;
+    padding: 60px 24px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .log-empty .icon { font-size: 32px; margin-bottom: 8px; }
+
+  .log-table-wrap { overflow-x: auto; background: #fff; border-radius: 8px; border: 1px solid var(--border); }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  thead tr { background: #F8FAFC; border-bottom: 2px solid var(--border); }
+  thead th {
+    padding: 12px;
+    text-align: left;
+    color: var(--navy);
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+  }
+  tbody tr { border-bottom: 1px solid var(--border); }
+  tbody tr:hover { background: #fafbfc; }
+  tbody td { padding: 12px; color: var(--navy); vertical-align: top; }
+  
+  .mono { font-family: 'DM Mono', monospace; font-size: 10.5px; color: #444; word-break: break-all; max-width: 280px; }
+  
+  .badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .badge-ig { background: #F3E5F5; color: #7B1FA2; }
+  .badge-li { background: #E3F2FD; color: #1565C0; }
+  .badge-em { background: #FFF3E0; color: #E65100; }
+  .badge-fb { background: #E8F5E9; color: #2E7D32; }
+  .badge-tw { background: #E0F7FA; color: #006064; }
+  .badge-other { background: #ECEFF1; color: #455A64; }
+
+  .copy-link {
+    color: var(--orange);
+    cursor: pointer;
+    font-weight: 600;
+    text-decoration: underline;
+    font-size: 11px;
+    white-space: nowrap;
+    display: inline-block;
+    margin-bottom: 4px;
+  }
+  .del-btn {
+    color: var(--red);
+    cursor: pointer;
+    font-size: 12px;
+    padding: 4px;
+    border-radius: 4px;
+    opacity: 0.6;
+    transition: all 0.2s;
+  }
+  .del-btn:hover { opacity: 1; background: #FDEDEC; }
+
+  .log-count {
+    background: var(--navy);
+    color: #fff;
+    border-radius: 12px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .cloud-indicator {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--green);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .cloud-indicator.offline { color: var(--muted); }
+
+  @media (max-width: 768px) {
+    .layout { grid-template-columns: 1fr; }
+    .log-panel { border-top: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <h1>🔗 Bass School — UTM Link Builder</h1>
+  <span>Track every post & email</span>
+</div>
+
+<div class="layout">
+
+  <!-- LEFT: BUILDER -->
+  <div class="builder-panel">
+    <div class="section-label">1. Destination URL</div>
+    <div class="field-group">
+      <label>Bass School page URL <span>*</span></label>
+      <input type="url" id="dest-url" placeholder="https://bass.utdallas.edu/degrees/..." />
+    </div>
+
+    <div class="divider"></div>
+    <div class="section-label">2. Campaign Parameters</div>
+
+    <div class="field-group">
+      <label>Channels (utm_source) <span>*</span>
+        <span style="color:var(--muted);font-weight:400"> — select all that apply</span>
+      </label>
+      <div class="presets-row" id="source-presets">
+        <!-- These will be highlighted if active in the array -->
+        <button class="preset-btn source-toggle active" onclick="toggleSource('instagram')">Instagram</button>
+        <button class="preset-btn source-toggle active" onclick="toggleSource('linkedin')">LinkedIn</button>
+        <button class="preset-btn source-toggle active" onclick="toggleSource('facebook')">Facebook</button>
+        <button class="preset-btn source-toggle" onclick="toggleSource('twitter')">X / Twitter</button>
+        <button class="preset-btn source-toggle" onclick="toggleSource('email')">Email</button>
+      </div>
+      <div class="input-with-button" style="margin-top:8px;">
+        <input type="text" id="custom-source" placeholder="Add custom channel..." onkeypress="if(event.key==='Enter') addCustomSource()" />
+        <button class="btn btn-outline" onclick="addCustomSource()">Add</button>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label>Medium (utm_medium) <span>*</span></label>
+      <div class="presets-row">
+        <button class="preset-btn" id="med-social" onclick="setMedium('social')">social</button>
+        <button class="preset-btn" id="med-email" onclick="setMedium('email')">email</button>
+        <button class="preset-btn" id="med-story" onclick="setMedium('story')">story</button>
+        <button class="preset-btn" id="med-reel" onclick="setMedium('reel')">reel</button>
+        <button class="preset-btn" id="med-bio" onclick="setMedium('bio-link')">bio-link</button>
+      </div>
+      <input type="text" id="utm-medium" value="social" placeholder="social / email / story / reel..." oninput="updateUI()" />
+    </div>
+
+    <div class="field-group">
+      <label>Campaign Name (utm_campaign) <span>*</span>
+        <span style="color:var(--muted);font-weight:400"> — fetched from database</span>
+      </label>
+      <div class="presets-row" id="dynamic-campaigns">
+        <!-- Filled by JS based on database history -->
+        <span style="font-size:11px;color:var(--muted);padding:4px;">Loading recent campaigns...</span>
+      </div>
+      <input type="text" id="utm-campaign" placeholder="e.g. fall2026-recruitment" oninput="updateUI()" />
+    </div>
+
+    <div class="field-group">
+      <label>Content / Post ID (utm_content)
+        <span style="color:var(--muted);font-weight:400"> — optional</span>
+      </label>
+      <input type="text" id="utm-content" placeholder="e.g. animation-reel-jan15 or email-header-btn" oninput="updateUI()" />
+    </div>
+
+    <div class="field-group">
+      <label>Notes (internal only — not in URL)</label>
+      <input type="text" id="notes" placeholder="e.g. Link in bio for animation post Jan 15" />
+    </div>
+
+    <div class="divider"></div>
+    <div class="section-label">3. Generated URLs</div>
+
+    <div class="outputs-container" id="outputs-container">
+      <div class="output-empty">Fill in Destination URL and Campaign Name to generate links...</div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="saveToLog()" id="save-btn">Save All to Log ➜</button>
+    </div>
+    <div class="copy-feedback" id="copy-feedback"></div>
+  </div>
+
+  <!-- RIGHT: LOG -->
+  <div class="log-panel">
+    <div class="log-topbar">
+      <h2>
+        Link Database <span class="log-count" id="log-count">0</span>
+        <span id="cloud-status" class="cloud-indicator offline">🔌 Setup Required</span>
+      </h2>
+      <div class="log-actions">
+        <button class="btn btn-outline" onclick="exportCSV()" style="font-size:12px;padding:7px 12px;">⬇ Export CSV</button>
+      </div>
+    </div>
+
+    <div id="log-empty" class="log-empty">
+      <div class="icon">☁️</div>
+      <div>Database is empty.</div>
+      <div style="margin-top:4px;font-size:12px;">Build links on the left and save them here for the whole team.</div>
+    </div>
+
+    <div class="log-table-wrap" id="log-table-wrap" style="display:none;">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Channel</th>
+            <th>Campaign</th>
+            <th>Content / Notes</th>
+            <th>Link</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="log-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- SUPABASE CDN -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<!-- APP LOGIC -->
+<script>
+  // --- SUPABASE CONFIGURATION ---
+  // PASTE YOUR SUPABASE URL AND ANON KEY HERE
+  const SUPABASE_URL = 'https://evisuterqjfonhjexovs.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_MXe3DcsX6pA7j_Mw9Dd7vw_xyIXh7oj';
+
+  let supabaseClient;
+  let isConnected = false;
+
+  // --- STATE ---
+  let selectedSources = ['instagram', 'linkedin', 'facebook'];
+  let dbLogs = [];
+  let generatedLinks = []; 
+
+  // --- INITIALIZATION ---
+  async function init() {
+    document.getElementById('dest-url').addEventListener('input', updateUI);
+    
+    if (SUPABASE_URL !== 'YOUR_SUPABASE_PROJECT_URL' && SUPABASE_ANON_KEY !== 'YOUR_SUPABASE_ANON_KEY') {
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      document.getElementById('cloud-status').innerHTML = '↻ Connecting...';
+      document.getElementById('cloud-status').classList.remove('offline');
+      document.getElementById('cloud-status').style.color = 'var(--orange)';
+      
+      await fetchLogs();
+      setupRealtimeSubscription();
+    } else {
+      fallbackToLocal();
+    }
+    
+    updateUI();
+  }
+
+  function fallbackToLocal() {
+    isConnected = false;
+    document.getElementById('cloud-status').innerHTML = '💾 Local Mode Only';
+    document.getElementById('cloud-status').classList.add('offline');
+    document.getElementById('cloud-status').style.color = 'var(--muted)';
+    dbLogs = JSON.parse(localStorage.getItem('bass_utm_log') || '[]');
+    renderLog();
+  }
+
+  // --- SUPABASE DATA FETCHING ---
+  async function fetchLogs() {
+    try {
+      const { data, error } = await supabaseClient
+        .from('utm_logs')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      dbLogs = data;
+      isConnected = true;
+      document.getElementById('cloud-status').innerHTML = '🟢 Supabase Live Sync';
+      document.getElementById('cloud-status').style.color = 'var(--green)';
+      renderLog();
+    } catch(err) {
+      console.error("Failed to fetch from Supabase", err);
+      document.getElementById('cloud-status').innerHTML = '⚠ Sync Error';
+      document.getElementById('cloud-status').style.color = 'var(--red)';
+      fallbackToLocal();
+    }
+  }
+
+  // --- REAL-TIME UPDATES ---
+  function setupRealtimeSubscription() {
+    supabaseClient.channel('custom-all-channel')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'utm_logs' }, payload => {
+        // Fetch fresh logs when another team member changes the database
+        console.log('Realtime change detected!', payload);
+        fetchLogs();
+      })
+      .subscribe();
+  }
+
+  // --- UI & LOGIC FUNCTIONS ---
+  window.toggleSource = function(src) {
+    const idx = selectedSources.indexOf(src);
+    if (idx > -1) selectedSources.splice(idx, 1);
+    else selectedSources.push(src);
+    updateUI();
+  };
+
+  window.addCustomSource = function() {
+    const input = document.getElementById('custom-source');
+    const val = input.value.trim().toLowerCase();
+    if (val && !selectedSources.includes(val)) {
+      selectedSources.push(val);
+      const presetsRow = document.getElementById('source-presets');
+      const btn = document.createElement('button');
+      btn.className = 'preset-btn source-toggle active';
+      btn.textContent = val;
+      btn.onclick = () => window.toggleSource(val);
+      presetsRow.appendChild(btn);
+    }
+    input.value = '';
+    updateUI();
+  };
+
+  window.setMedium = function(val) { document.getElementById('utm-medium').value = val; updateUI(); };
+  window.setCampaign = function(val) { document.getElementById('utm-campaign').value = val; updateUI(); };
+  function slugify(str) { return str.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9\-_]/g, ''); }
+
+  function updateUI() {
+    document.querySelectorAll('#source-presets .preset-btn').forEach(btn => {
+      const srcName = btn.textContent.trim().toLowerCase();
+      const checkVal = srcName.includes('twitter') ? 'twitter' : srcName;
+      if (selectedSources.includes(checkVal)) btn.classList.add('active');
+      else btn.classList.remove('active');
+    });
+
+    const medVal = document.getElementById('utm-medium').value.trim();
+    document.querySelectorAll('#med-' + medVal).forEach(b => b.classList.add('active'));
+
+    generatedLinks = [];
+    const base = document.getElementById('dest-url').value.trim();
+    const medium = slugify(medVal);
+    const campaign = slugify(document.getElementById('utm-campaign').value.trim());
+    const content = slugify(document.getElementById('utm-content').value.trim());
+    const container = document.getElementById('outputs-container');
+    container.innerHTML = '';
+
+    if (!base || !medium || !campaign || selectedSources.length === 0) {
+      container.innerHTML = `<div class="output-empty">Fill in Destination URL, Medium, Campaign, and select at least 1 Channel.</div>`;
+      document.getElementById('save-btn').disabled = true;
+      document.getElementById('save-btn').style.opacity = '0.5';
+      return;
+    }
+
+    document.getElementById('save-btn').disabled = false;
+    document.getElementById('save-btn').style.opacity = '1';
+
+    selectedSources.forEach(source => {
+      const cleanSource = slugify(source);
+      let url = base.includes('?') ? base + '&' : base + '?';
+      url += `utm_source=${encodeURIComponent(cleanSource)}&utm_medium=${encodeURIComponent(medium)}&utm_campaign=${encodeURIComponent(campaign)}`;
+      if (content) url += `&utm_content=${encodeURIComponent(content)}`;
+
+      generatedLinks.push({ source: cleanSource, url: url });
+
+      const badgeClass = getBadgeClass(cleanSource);
+      const div = document.createElement('div');
+      div.className = 'output-item';
+      div.innerHTML = `
+        <div class="output-header">
+          <span class="badge ${badgeClass}">${cleanSource}</span>
+          <button class="btn btn-outline btn-small" onclick="window.copyDirect('${url.replace(/'/g,"\\'")}')">Copy URL</button>
+        </div>
+        <div class="output-url">${url}</div>
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  function getBadgeClass(source) {
+    const s = source.toLowerCase();
+    if (s.includes('instagram')) return 'badge-ig';
+    if (s.includes('linkedin')) return 'badge-li';
+    if (s.includes('email')) return 'badge-em';
+    if (s.includes('facebook')) return 'badge-fb';
+    if (s.includes('twitter') || s.includes('x')) return 'badge-tw';
+    return 'badge-other';
+  }
+
+  window.copyDirect = function(url) {
+    const textArea = document.createElement("textarea");
+    textArea.value = url;
+    document.body.appendChild(textArea);
+    textArea.select();
+    try {
+      document.execCommand('copy');
+      showFeedback('✓ Copied to clipboard!');
+    } catch (err) {
+      showFeedback('⚠ Failed to copy', true);
+    }
+    document.body.removeChild(textArea);
+  };
+
+  function showFeedback(msg, err) {
+    const el = document.getElementById('copy-feedback');
+    el.style.color = err ? 'var(--red)' : 'var(--green)';
+    el.textContent = msg;
+    setTimeout(() => el.textContent = '', 3000);
+  }
+
+  // --- DATABASE SAVING (SUPABASE) ---
+  window.saveToLog = async function() {
+    if (generatedLinks.length === 0) return;
+
+    const medium = document.getElementById('utm-medium').value.trim();
+    const campaign = document.getElementById('utm-campaign').value.trim();
+    const content = document.getElementById('utm-content').value.trim();
+    const notes = document.getElementById('notes').value.trim();
+    const dateStr = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+    document.getElementById('save-btn').textContent = 'Saving to Supabase...';
+
+    try {
+      if (isConnected) {
+        const insertData = generatedLinks.map(link => ({
+          date: dateStr,
+          source: link.source,
+          medium: medium,
+          campaign: campaign,
+          content: content,
+          notes: notes,
+          url: link.url
+        }));
+
+        const { error } = await supabaseClient.from('utm_logs').insert(insertData);
+        if (error) throw error;
+        
+        // Wait for realtime sync to pull the new data, or just fetch directly
+        await fetchLogs();
+      } else {
+        // Local fallback
+        for (const link of generatedLinks) {
+          dbLogs.unshift({
+            id: 'local_' + Date.now() + Math.random(),
+            date: dateStr, source: link.source, medium: medium,
+            campaign: campaign, content: content, notes: notes, url: link.url
+          });
+        }
+        localStorage.setItem('bass_utm_log', JSON.stringify(dbLogs));
+        renderLog();
+      }
+      
+      showFeedback(`✓ Saved ${generatedLinks.length} link(s)!`);
+      document.getElementById('utm-content').value = '';
+      document.getElementById('notes').value = '';
+      updateUI();
+      
+    } catch (err) {
+      console.error("Error saving:", err);
+      showFeedback('⚠ Error saving', true);
+    } finally {
+      document.getElementById('save-btn').textContent = 'Save All to Log ➜';
+    }
+  };
+
+  // --- DATABASE DELETING (SUPABASE) ---
+  window.deleteEntry = async function(id) {
+    if (!confirm("Are you sure you want to delete this link?")) return;
+
+    if (isConnected) {
+      try {
+        const { error } = await supabaseClient.from('utm_logs').delete().eq('id', id);
+        if (error) throw error;
+        // The realtime subscription will trigger a re-fetch, but we'll fetch manually to be safe
+        await fetchLogs();
+      } catch (err) {
+        console.error("Error deleting:", err);
+        showFeedback('⚠ Error deleting link', true);
+      }
+    } else {
+      // Local fallback
+      dbLogs = dbLogs.filter(log => log.id !== id);
+      localStorage.setItem('bass_utm_log', JSON.stringify(dbLogs));
+      renderLog();
+    }
+  };
+
+  function renderLog() {
+    const count = dbLogs.length;
+    document.getElementById('log-count').textContent = count;
+    document.getElementById('log-empty').style.display = count ? 'none' : 'block';
+    document.getElementById('log-table-wrap').style.display = count ? 'block' : 'none';
+
+    const tbody = document.getElementById('log-tbody');
+    tbody.innerHTML = '';
+
+    const uniqueCampaigns = new Set();
+
+    dbLogs.forEach((entry) => {
+      if (entry.campaign) uniqueCampaigns.add(entry.campaign);
+      const badge = getBadgeClass(entry.source);
+      const tr = document.createElement('tr');
+      
+      tr.innerHTML = `
+        <td style="white-space:nowrap;color:var(--muted);font-size:11px">${entry.date || '—'}</td>
+        <td>
+          <span class="badge ${badge}">${entry.source}</span><br>
+          <span style="color:var(--muted);font-size:10px">${entry.medium}</span>
+        </td>
+        <td style="font-size:11px;font-weight:600;color:var(--navy)">${entry.campaign}</td>
+        <td style="font-size:11px;">
+          ${entry.content ? `<div style="margin-bottom:4px"><strong>C:</strong> ${entry.content}</div>` : ''}
+          ${entry.notes ? `<div style="color:var(--muted)"><strong>N:</strong> ${entry.notes}</div>` : ''}
+          ${!entry.content && !entry.notes ? '<span style="color:var(--border)">—</span>' : ''}
+        </td>
+        <td class="mono">
+          <span class="copy-link" onclick="window.copyDirect('${entry.url.replace(/'/g,"\\'")}')">Copy Link</span><br>
+          ${entry.url.slice(0,50)}${entry.url.length > 50 ? '…' : ''}
+        </td>
+        <td>
+           <span class="del-btn" onclick="window.deleteEntry('${entry.id}')" title="Delete">✕</span>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    renderDynamicCampaigns(Array.from(uniqueCampaigns));
+  }
+
+  function renderDynamicCampaigns(campaigns) {
+    const container = document.getElementById('dynamic-campaigns');
+    container.innerHTML = '';
+    if (campaigns.length === 0) {
+      container.innerHTML = '<span style="font-size:11px;color:var(--muted);padding:4px;">No past campaigns found.</span>';
+      return;
+    }
+    campaigns.slice(0, 5).forEach(camp => {
+      const btn = document.createElement('button');
+      btn.className = 'preset-btn';
+      btn.textContent = camp;
+      btn.onclick = () => window.setCampaign(camp);
+      container.appendChild(btn);
+    });
+  }
+
+  window.exportCSV = function() {
+    if (!dbLogs.length) { showFeedback('⚠ No links to export', true); return; }
+    const headers = ['Date','Channel (source)','Medium','Campaign','Content','Notes','Full UTM URL'];
+    const rows = dbLogs.map(e => [e.date, e.source, e.medium, e.campaign, e.content, e.notes, e.url].map(v => `"${(v||'').toString().replace(/"/g,'""')}"`).join(','));
+    const csv = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `bass-utm-database-${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+  };
+
+  // Run Startup
+  init();
+</script>
+</body>
+</html>
